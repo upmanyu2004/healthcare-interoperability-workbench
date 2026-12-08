@@ -1,0 +1,17 @@
+{
+  "name": "healthcare-interoperability",
+  "version": "1.0.0",
+  "description": "Synthetic HL7 v2 to FHIR R4 interoperability workbench",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test",
+    "dashboard": "node dashboard-server.js"
+  },
+  "keywords": ["HL7", "FHIR", "healthcare", "interoperability"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

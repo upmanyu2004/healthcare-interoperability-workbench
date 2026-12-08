@@ -1,0 +1,246 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:a73bc201-c3c6-47e6-8666-9ecf033cc030",
+      "resource": {
+        "resourceType": "Patient",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Patient: Rahul Sharma. Medical record number: MRN12345.</p></div>"
+        },
+        "identifier": [
+          {
+            "use": "usual",
+            "value": "MRN12345",
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR",
+                  "display": "Medical record number"
+                }
+              ]
+            }
+          }
+        ],
+        "name": [
+          {
+            "use": "official",
+            "family": "Sharma",
+            "given": [
+              "Rahul"
+            ]
+          }
+        ],
+        "birthDate": "2001-05-15",
+        "gender": "male"
+      },
+      "request": {
+        "method": "POST",
+        "url": "Patient"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:9f185e15-0754-4a6c-a182-b2636b59869e",
+      "resource": {
+        "resourceType": "Observation",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Hemoglobin [Mass/volume] in Blood: 13.5 g/dL</p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "718-7",
+              "display": "Hemoglobin [Mass/volume] in Blood"
+            }
+          ],
+          "text": "Hemoglobin [Mass/volume] in Blood"
+        },
+        "valueQuantity": {
+          "value": 13.5,
+          "code": "g/dL",
+          "unit": "grams per deciliter",
+          "system": "http://unitsofmeasure.org"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 12,
+              "code": "g/dL",
+              "unit": "grams per deciliter",
+              "system": "http://unitsofmeasure.org"
+            },
+            "high": {
+              "value": 16,
+              "code": "g/dL",
+              "unit": "grams per deciliter",
+              "system": "http://unitsofmeasure.org"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "N",
+                "display": "Normal"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-12-08T09:15:00+05:30",
+        "subject": {
+          "reference": "urn:uuid:a73bc201-c3c6-47e6-8666-9ecf033cc030"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "Observation"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:ff87765a-31f9-462c-8072-da049db2718e",
+      "resource": {
+        "resourceType": "Observation",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Glucose [Mass/volume] in Serum or Plasma: 96 mg/dL</p></div>"
+        },
+        "status": "final",
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                "code": "laboratory",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "2345-7",
+              "display": "Glucose [Mass/volume] in Serum or Plasma"
+            }
+          ],
+          "text": "Glucose [Mass/volume] in Serum or Plasma"
+        },
+        "valueQuantity": {
+          "value": 96,
+          "code": "mg/dL",
+          "unit": "milligrams per deciliter",
+          "system": "http://unitsofmeasure.org"
+        },
+        "referenceRange": [
+          {
+            "low": {
+              "value": 70,
+              "code": "mg/dL",
+              "unit": "milligrams per deciliter",
+              "system": "http://unitsofmeasure.org"
+            },
+            "high": {
+              "value": 99,
+              "code": "mg/dL",
+              "unit": "milligrams per deciliter",
+              "system": "http://unitsofmeasure.org"
+            }
+          }
+        ],
+        "interpretation": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v3-ObservationInterpretation",
+                "code": "N",
+                "display": "Normal"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-12-08T09:15:00+05:30",
+        "subject": {
+          "reference": "urn:uuid:a73bc201-c3c6-47e6-8666-9ecf033cc030"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "url": "Observation"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:890e7863-42c5-4f63-a622-765da6f8929f",
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Diagnostic laboratory report: Complete Blood Count. Status: final.</p></div>"
+        },
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "code": "CBC",
+              "display": "Complete Blood Count"
+            }
+          ],
+          "text": "Complete Blood Count"
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+                "code": "LAB",
+                "display": "Laboratory"
+              }
+            ]
+          }
+        ],
+        "identifier": [
+          {
+            "use": "official",
+            "value": "FILL123"
+          }
+        ],
+        "effectiveDateTime": "2026-12-08T09:00:00+05:30",
+        "issued": "2026-12-08T09:30:00+05:30",
+        "subject": {
+          "reference": "urn:uuid:a73bc201-c3c6-47e6-8666-9ecf033cc030"
+        },
+        "result": [
+          {
+            "reference": "urn:uuid:9f185e15-0754-4a6c-a182-b2636b59869e"
+          },
+          {
+            "reference": "urn:uuid:ff87765a-31f9-462c-8072-da049db2718e"
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "url": "DiagnosticReport"
+      }
+    }
+  ]
+}

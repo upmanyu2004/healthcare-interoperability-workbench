@@ -1,0 +1,39 @@
+{
+  "resourceType": "Encounter",
+  "text": {
+    "status": "generated",
+    "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Healthcare encounter for Rahul Sharma. Status: arrived. Class: ambulatory.</p></div>"
+  },
+  "status": "arrived",
+  "class": {
+    "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+    "code": "AMB",
+    "display": "ambulatory"
+  },
+  "subject": {
+    "display": "Rahul Sharma",
+    "reference": "urn:uuid:8729d20a-3859-4a55-9101-2f03f3c08d0f"
+  },
+  "identifier": [
+    {
+      "use": "official",
+      "value": "VISIT001",
+      "type": {
+        "coding": [
+          {
+            "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+            "code": "VN",
+            "display": "Visit number"
+          }
+        ]
+      }
+    }
+  ],
+  "location": [
+    {
+      "location": {
+        "display": "OPD / ROOM1 / BED1 / CITY_HOSP"
+      }
+    }
+  ]
+}

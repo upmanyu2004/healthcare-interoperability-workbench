@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HealthConnect | FHIR Dashboard</title>
+
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-icon">H+</div>
+            <div>
+                <h1>HealthConnect</h1>
+                <p>Healthcare Interoperability Platform</p>
+            </div>
+        </div>
+
+        <div class="server-status">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="server-status">Checking FHIR server...</span>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="welcome">
+            <p class="eyebrow">FHIR R4 PATIENT MANAGEMENT</p>
+            <h2>Patient Records</h2>
+            <p>
+                Access patient demographics, encounters,
+                laboratory observations and diagnostic reports.
+            </p>
+        </section>
+
+        <section class="workbench-card" aria-labelledby="workbench-title">
+            <div class="section-heading"><div><p class="eyebrow">INTEROPERABILITY WORKBENCH</p><h2 id="workbench-title">HL7 message processing</h2><p class="workbench-intro">Inspect, validate and convert synthetic HL7 v2 messages to FHIR R4 transaction Bundles.</p></div><span class="resource-badge">ADT^A01 · ORU^R01</span></div>
+            <div class="upload-row"><label class="file-picker" for="hl7-file">Choose .hl7 or .txt file</label><input id="hl7-file" type="file" accept=".hl7,.txt,text/plain"/><span id="file-name">No file selected</span></div>
+            <label for="hl7-message">HL7 message</label><textarea id="hl7-message" rows="7" spellcheck="false" placeholder="Paste a synthetic HL7 message or choose a file above"></textarea>
+            <div class="action-row"><button id="preview-btn" class="secondary-button">Inspect message</button><button id="convert-btn">Validate &amp; convert</button><button id="submit-btn" class="secondary-button" disabled>Submit to FHIR</button></div>
+            <p class="hint">Messages are processed in memory. Only a sanitized filename and processing metadata are recorded. Do not upload real patient data.</p>
+            <div id="hl7-error" class="message error" role="alert"></div>
+            <div id="hl7-output" class="explorer-grid" hidden>
+                <div class="explorer-panel"><h3>Message details</h3><div id="message-meta"></div><h4>Segments</h4><div id="segment-list" class="segment-list"></div><h4>HL7 → FHIR mapping</h4><div id="mapping-list"></div></div>
+                <div class="explorer-panel"><h3>Validation &amp; transaction</h3><div id="validation-result"></div><pre id="bundle-json" class="json-viewer"></pre><div id="transaction-result"></div></div>
+            </div>
+        </section>
+
+        <section class="history-card"><div class="section-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h2>Recent processing</h2></div><button id="history-refresh" class="secondary-button">Refresh</button></div><div id="history-list" class="history-list">Loading history…</div></section>
+
+        <section class="search-card">
+
+            <label for="patient-query">Search Patient</label>
+
+            <div class="search-row">
+                <input
+                    type="text"
+                    id="patient-query"
+                    placeholder="Enter Patient ID or MRN, e.g. 1118032"
+                    autocomplete="off"
+                >
+
+                <button id="search-btn">Search Patient</button>
+            </div>
+
+            <p class="hint">
+                Try Patient ID: 1118032 or MRN: MRN12345
+            </p>
+
+        </section>
+
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+
+        <section id="search-results" class="results-section" hidden>
+            <h3>Search Results</h3>
+            <div id="results-list"></div>
+        </section>
+
+        <section id="dashboard" hidden>
+
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">PATIENT OVERVIEW</p>
+                    <h2>Patient Profile</h2>
+                </div>
+
+                <span class="resource-badge">FHIR Patient</span>
+            </div>
+
+            <div class="patient-card">
+
+                <div class="patient-avatar" id="patient-avatar">P</div>
+
+                <div class="patient-main">
+                    <h2 id="patient-name">Patient Name</h2>
+                    <p id="patient-id"></p>
+                    <p id="patient-mrn"></p>
+                </div>
+
+                <div class="patient-details">
+                    <div>
+                        <span>Gender</span>
+                        <strong id="patient-gender">-</strong>
+                    </div>
+
+                    <div>
+                        <span>Date of Birth</span>
+                        <strong id="patient-dob">-</strong>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <span>Encounters</span>
+                    <strong id="encounter-count">0</strong>
+                    <small>Hospital visits</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Observations</span>
+                    <strong id="observation-count">0</strong>
+                    <small>Laboratory results</small>
+                </div>
+
+                <div class="stat-card">
+                    <span>Diagnostic Reports</span>
+                    <strong id="report-count">0</strong>
+                    <small>Clinical reports</small>
+                </div>
+
+            </div>
+
+            <section class="data-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">VISIT HISTORY</p>
+                        <h3>Encounters</h3>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Encounter ID</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Start Date</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="encounters-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="data-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">CLINICAL DATA</p>
+                        <h3>Laboratory Observations</h3>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Test</th>
+                                <th>Result</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="observations-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="data-section">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">CLINICAL DOCUMENTATION</p>
+                        <h3>Diagnostic Reports</h3>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Report</th>
+                                <th>Report ID</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="reports-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+        </section>
+
+        <footer>
+            HealthConnect · Built with Node.js, Express and HL7 FHIR R4
+            <p>
+                Demonstration project using synthetic data and a public
+                FHIR testing server. Not for real patient information.
+            </p>
+        </footer>
+
+    </main>
+
+</body>
+</html>

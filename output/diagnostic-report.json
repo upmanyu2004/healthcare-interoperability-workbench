@@ -1,0 +1,47 @@
+{
+  "resourceType": "DiagnosticReport",
+  "text": {
+    "status": "generated",
+    "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>Diagnostic laboratory report: Complete Blood Count. Status: final.</p></div>"
+  },
+  "status": "final",
+  "code": {
+    "coding": [
+      {
+        "code": "CBC",
+        "display": "Complete Blood Count"
+      }
+    ],
+    "text": "Complete Blood Count"
+  },
+  "category": [
+    {
+      "coding": [
+        {
+          "system": "http://terminology.hl7.org/CodeSystem/v2-0074",
+          "code": "LAB",
+          "display": "Laboratory"
+        }
+      ]
+    }
+  ],
+  "identifier": [
+    {
+      "use": "official",
+      "value": "FILL123"
+    }
+  ],
+  "effectiveDateTime": "2026-12-08T09:00:00+05:30",
+  "issued": "2026-12-08T09:30:00+05:30",
+  "subject": {
+    "reference": "urn:uuid:a73bc201-c3c6-47e6-8666-9ecf033cc030"
+  },
+  "result": [
+    {
+      "reference": "urn:uuid:9f185e15-0754-4a6c-a182-b2636b59869e"
+    },
+    {
+      "reference": "urn:uuid:ff87765a-31f9-462c-8072-da049db2718e"
+    }
+  ]
+}

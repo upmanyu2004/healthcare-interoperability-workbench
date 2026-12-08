@@ -1,0 +1,61 @@
+[
+  {
+    "id": "a28609d1-d0ee-4391-9242-5b616e315cd2",
+    "processedAt": "2026-12-08T08:49:16.321Z",
+    "messageType": "HL7 transaction",
+    "transactionStatus": 200,
+    "serverResponse": [
+      {
+        "location": "Patient/1002/_history/1",
+        "status": "201 Created"
+      },
+      {
+        "location": "Encounter/1003/_history/1",
+        "status": "201 Created"
+      }
+    ],
+    "resourceTypes": [
+      "Patient",
+      "Encounter"
+    ]
+  },
+  {
+    "id": "dde91033-5542-424b-b0dd-1fe59a3eb1c4",
+    "processedAt": "2026-12-08T08:48:54.376Z",
+    "messageType": "HL7 transaction",
+    "transactionStatus": 200,
+    "serverResponse": [
+      {
+        "location": "Patient/1000/_history/1",
+        "status": "201 Created"
+      },
+      {
+        "location": "Encounter/1001/_history/1",
+        "status": "201 Created"
+      }
+    ],
+    "resourceTypes": [
+      "Patient",
+      "Encounter"
+    ]
+  },
+  {
+    "id": "e344807e-a6a1-4cd9-a7c9-4265ec9a0d80",
+    "processedAt": "2026-12-08T08:48:39.551Z",
+    "messageType": "ADT^A01",
+    "controlId": "MSG00001",
+    "filename": "pasted-message.hl7",
+    "validation": {
+      "valid": true,
+      "errors": [],
+      "warnings": [
+        "One or more identifiers have no globally scoped system; configure the assigning authority before relying on identity matching."
+      ]
+    },
+    "transactionStatus": "not submitted",
+    "resourceTypes": [
+      "Patient",
+      "Encounter"
+    ]
+  }
+]
