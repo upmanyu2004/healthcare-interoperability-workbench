@@ -8,6 +8,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const FHIR_BASE_URL = (process.env.FHIR_BASE_URL || "http://localhost:8080/fhir").replace(/\/$/, "");
 const HISTORY_FILE = path.join(__dirname, "output", "processing-history.json");
+const HISTORY_ENABLED = process.env.VERCEL !== "1";
 const MAX_BYTES = 1024 * 1024;
 app.use(express.json({ limit: MAX_BYTES, type: "application/json" }));
 app.use(express.static(path.join(__dirname, "public"), { dotfiles: "deny" }));
@@ -24,13 +25,24 @@ async function fhir(endpoint, options = {}) {
 function resources(bundle) { return (bundle.entry||[]).map(e=>e.resource).filter(Boolean); }
 function patientSummary(p) { const n=p.name?.[0]; return { id:p.id, name:n?[...(n.given||[]),n.family||""].join(" ").trim():"Unnamed patient", gender:p.gender||"unknown", birthDate:p.birthDate||"Not available", identifiers:(p.identifier||[]).map(i=>({system:i.system||"(system not supplied)",value:i.value||""})) }; }
 function fail(res,error) { res.status(error.status||400).json({error:error.message, ...(error.operationOutcome?{operationOutcome:error.operationOutcome}:{})}); }
-async function readHistory(){try{return JSON.parse(await fs.readFile(HISTORY_FILE,"utf8"));}catch{return [];}}
-async function logHistory(item){const history=await readHistory();history.unshift(item);await fs.mkdir(path.dirname(HISTORY_FILE),{recursive:true});await fs.writeFile(HISTORY_FILE,JSON.stringify(history.slice(0,100),null,2));}
+async function readHistory(){
+  if(!HISTORY_ENABLED)return [];
+  try{return JSON.parse(await fs.readFile(HISTORY_FILE,"utf8"));}
+  catch(error){if(error.code==="ENOENT")return [];throw error;}
+}
+async function logHistory(item){
+  if(!HISTORY_ENABLED)return;
+  const history=await readHistory();
+  history.unshift(item);
+  await fs.mkdir(path.dirname(HISTORY_FILE),{recursive:true});
+  await fs.writeFile(HISTORY_FILE,JSON.stringify(history.slice(0,100),null,2));
+}
 function validId(id){return /^[A-Za-z0-9.-]{1,64}$/.test(id);}
 
 app.get("/api/health", async (_req,res)=>{try{const {data}=await fhir("metadata");res.json({ok:true,server:FHIR_BASE_URL,fhirVersion:data.fhirVersion||"unknown"});}catch(error){res.status(503).json({ok:false,server:FHIR_BASE_URL,error:error.message});}});
-app.get("/api/config",(_req,res)=>res.json({fhirBaseUrl:FHIR_BASE_URL,uploadLimitBytes:MAX_BYTES,aiEnabled:false}));
-app.get("/api/history",async(_req,res)=>res.json({items:await readHistory()}));
+app.get("/api/config",(_req,res)=>res.json({fhirBaseUrl:FHIR_BASE_URL,uploadLimitBytes:MAX_BYTES,aiEnabled:false,historyEnabled:HISTORY_ENABLED}));
+app.get("/api/history",async(_req,res)=>res.json({items:await readHistory(),enabled:HISTORY_ENABLED}));
+app.get("/api/samples/:type",async(req,res)=>{const files={oru:"lab-result.hl7",adt:"adt-a01-demo.hl7"};const filename=files[req.params.type];if(!filename)return res.status(404).json({error:"Sample must be 'adt' or 'oru'."});try{const message=await fs.readFile(path.join(__dirname,"input",filename),"utf8");res.json({filename,message});}catch(error){res.status(500).json({error:`Could not read synthetic sample: ${error.message}`});}});
 
 app.post("/api/hl7/preview",(req,res)=>{try{const message=req.body?.message;if(typeof message!=="string")throw new Error("Provide an HL7 message as JSON field 'message'.");const parsed=parseHL7(message);const supported=(parsed.info.messageType==="ADT"&&parsed.info.triggerEvent==="A01")||(parsed.info.messageType==="ORU"&&parsed.info.triggerEvent==="R01");res.json({info:parsed.info,supported,segments:parsed.segments.map(s=>({name:s.name,index:s.index,raw:s.raw,fields:s.fields.slice(1)})),errors:supported?[]:[`Unsupported message ${parsed.info.messageType}^${parsed.info.triggerEvent}; supported: ADT^A01 and ORU^R01.`]});}catch(error){fail(res,error);}});
 app.post("/api/hl7/convert",async(req,res)=>{try{const message=req.body?.message;if(typeof message!=="string")throw new Error("Provide an HL7 message as JSON field 'message'.");const result=convert(message);const id=randomUUID();await logHistory({id,processedAt:new Date().toISOString(),messageType:`${result.parsed.info.messageType}^${result.parsed.info.triggerEvent}`,controlId:result.parsed.info.controlId,filename:String(req.body?.filename||"pasted-message.hl7").replace(/[\\/\x00-\x1f]/g,"_").slice(0,120),validation:result.validation,transactionStatus:"not submitted",resourceTypes:result.bundle.entry.map(e=>e.resource.resourceType)});res.json({id,...result});}catch(error){fail(res,error);}});
@@ -45,5 +57,5 @@ app.get("/api/patients/:id",async(req,res)=>{const id=req.params.id;if(!validId(
 
 app.use((error,_req,res,_next)=>{if(error.type==="entity.too.large")return res.status(413).json({error:`Request exceeds the ${MAX_BYTES} byte limit.`});if(error instanceof SyntaxError&&"body" in error)return res.status(400).json({error:"Request body must be valid JSON."});console.error("Unhandled request error:",error);return res.status(500).json({error:"Unexpected server error."});});
 
-app.listen(PORT,"127.0.0.1",()=>console.log(`Healthcare Interoperability Workbench: http://localhost:${PORT}\nFHIR R4: ${FHIR_BASE_URL}`));
+if(require.main===module)app.listen(PORT,"127.0.0.1",()=>console.log(`Healthcare Interoperability Workbench: http://localhost:${PORT}\nFHIR R4: ${FHIR_BASE_URL}`));
 module.exports={app};

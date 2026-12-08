@@ -66,19 +66,18 @@ function showMessage(text, type = "") {
 
 async function apiGet(url) {
     const response = await fetch(url);
+    return readApiResponse(response, url);
+}
 
+async function readApiResponse(response, url) {
+    const text = await response.text();
     let data;
-
-    try {
-        data = await response.json();
-    } catch {
-        throw new Error("The dashboard server returned an invalid response.");
+    try { data = JSON.parse(text); }
+    catch {
+        const page = `${location.hostname}${location.port ? `:${location.port}` : ""}`;
+        throw new Error(`The workbench API returned a non-JSON response (HTTP ${response.status}, ${url}). Open the Node app at http://localhost:3000 (current page: ${location.origin}). Response: ${text.slice(0, 120).replace(/\s+/g, " ")}`);
     }
-
-    if (!response.ok) {
-        throw new Error(data.error || "Request failed.");
-    }
-
+    if (!response.ok) throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
     return data;
 }
 
@@ -473,13 +472,16 @@ checkServer();
 function showHl7Error(message = "") { hl7.error.textContent = message; }
 function showHl7Output() { hl7.output.hidden = false; }
 function currentMessage() { const value = hl7.message.value; if (!value.trim()) throw new Error("Choose a file or paste an HL7 message first."); if (new Blob([value]).size > 1024 * 1024) throw new Error("Message exceeds the 1 MB upload limit."); return value; }
-async function postHl7(endpoint, body) { const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const data = await r.json(); if (!r.ok) throw new Error(data.error || "HL7 request failed."); return data; }
+async function postHl7(endpoint, body) { const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); return readApiResponse(r, endpoint); }
+async function loadSample(type) { try { showHl7Error(""); const data = await apiGet(`/api/samples/${type}`); sourceFilename = data.filename; document.getElementById("file-name").textContent = `${data.filename} · built-in synthetic example`; hl7.message.value = data.message; convertedBundle = null; hl7.submit.disabled = true; document.getElementById("hl7-output").hidden = true; document.getElementById("transaction-result").textContent = ""; return true; } catch (error) { showHl7Error(error.message); return false; } }
+document.getElementById("sample-adt-btn").addEventListener("click", async () => { if (await loadSample("adt")) hl7.convert.click(); });
+document.getElementById("sample-oru-btn").addEventListener("click", async () => { if (await loadSample("oru")) hl7.convert.click(); });
 hl7.file.addEventListener("change", async () => { const file = hl7.file.files?.[0]; if (!file) return; if (!/\.(hl7|txt)$/i.test(file.name)) { showHl7Error("Choose a .hl7 or .txt file."); return; } if (file.size > 1024 * 1024) { showHl7Error("File exceeds the 1 MB upload limit."); return; } sourceFilename = file.name; document.getElementById("file-name").textContent = file.name; hl7.message.value = await file.text(); showHl7Error(""); convertedBundle = null; hl7.submit.disabled = true; });
 function renderSegments(segments) { document.getElementById("segment-list").innerHTML = segments.map(s => `<details class="segment"><summary><strong>${escapeHtml(s.name)}</strong><span>Segment ${s.index}</span></summary><code>${escapeHtml(s.raw)}</code></details>`).join(""); }
 function renderMeta(info) { document.getElementById("message-meta").innerHTML = `<dl class="meta-grid"><dt>Type</dt><dd>${escapeHtml(info.messageType)}^${escapeHtml(info.triggerEvent)}</dd><dt>Control ID</dt><dd>${escapeHtml(info.controlId || "Not provided")}</dd><dt>Sending facility</dt><dd>${escapeHtml(info.sendingFacility || "Not provided")}</dd><dt>HL7 version</dt><dd>${escapeHtml(info.version || "Not provided")}</dd></dl>`; }
 hl7.preview.addEventListener("click", async () => { try { showHl7Error(""); const data = await postHl7("/api/hl7/preview", { message: currentMessage() }); showHl7Output(); renderMeta(data.info); renderSegments(data.segments); document.getElementById("mapping-list").innerHTML = "<p class='empty-note'>Convert the supported message to inspect its field mappings.</p>"; document.getElementById("validation-result").innerHTML = data.supported ? "<span class='validation-ok'>Supported message structure</span>" : `<span class='validation-warning'>${escapeHtml(data.errors.join(" "))}</span>`; document.getElementById("bundle-json").textContent = "Convert the message to generate a transaction Bundle."; document.getElementById("transaction-result").textContent = ""; convertedBundle = null; hl7.submit.disabled = true; } catch (e) { showHl7Error(e.message); } });
 hl7.convert.addEventListener("click", async () => { try { showHl7Error(""); hl7.convert.disabled = true; hl7.convert.textContent = "Converting…"; const data = await postHl7("/api/hl7/convert", { message: currentMessage(), filename: sourceFilename }); showHl7Output(); renderMeta(data.parsed.info); renderSegments(data.parsed.segments); document.getElementById("mapping-list").innerHTML = `<ul class="mapping-list">${data.mapping.map(m => `<li><strong>${escapeHtml(m.segment)} ${escapeHtml(m.field)}</strong><span>${escapeHtml(m.target)}</span></li>`).join("")}</ul>`; const errors = data.validation.errors || [], warnings = data.validation.warnings || []; document.getElementById("validation-result").innerHTML = `<span class="${data.validation.valid ? "validation-ok" : "validation-error"}">${data.validation.valid ? "FHIR structure and references valid" : "Validation errors found"}</span>${errors.length ? `<ul>${errors.map(e => `<li>${escapeHtml(e)}</li>`).join("")}</ul>` : ""}${warnings.length ? `<div class="validation-warning">${warnings.map(escapeHtml).join("<br>")}</div>` : ""}`; document.getElementById("bundle-json").textContent = JSON.stringify(data.bundle, null, 2); convertedBundle = data.bundle; hl7.submit.disabled = !data.validation.valid; document.getElementById("transaction-result").textContent = "Bundle ready. Submit only when a configured FHIR server is available."; await loadHistory(); } catch (e) { showHl7Error(e.message); } finally { hl7.convert.disabled = false; hl7.convert.textContent = "Validate & convert"; } });
 hl7.submit.addEventListener("click", async () => { if (!convertedBundle) return; try { hl7.submit.disabled = true; document.getElementById("transaction-result").textContent = "Submitting transaction…"; const data = await postHl7("/api/fhir/transaction", { bundle: convertedBundle, messageType: "HL7 transaction" }); document.getElementById("transaction-result").textContent = `Transaction accepted (HTTP ${data.httpStatus}). ${JSON.stringify(data.response.entry?.map(e => e.response?.location || e.response?.status) || [])}`; await loadHistory(); } catch (e) { document.getElementById("transaction-result").textContent = `Transaction failed: ${e.message}`; } finally { hl7.submit.disabled = !convertedBundle; } });
-async function loadHistory() { const list = document.getElementById("history-list"); try { const data = await apiGet("/api/history"); list.innerHTML = data.items.length ? data.items.slice(0, 12).map(item => `<article class="history-item"><strong>${escapeHtml(item.messageType || "FHIR transaction")}</strong><span>${escapeHtml(item.filename || (item.transactionStatus === "not submitted" ? "Converted" : "Submitted"))}</span><span>${escapeHtml(formatDate(item.processedAt))}</span><span class="history-status">${escapeHtml(item.transactionStatus === "not submitted" ? (item.validation?.valid ? "Validated · not submitted" : "Validation failed") : `HTTP ${item.transactionStatus}`)}</span></article>`).join("") : "<p class='empty-note'>No messages processed yet.</p>"; } catch { list.textContent = "Processing history is unavailable."; } }
+async function loadHistory() { const list = document.getElementById("history-list"); const note = document.getElementById("history-note"); try { const data = await apiGet("/api/history"); note.hidden = data.enabled; if (!data.enabled) { list.textContent = "Processing history is disabled on this serverless deployment."; return; } list.innerHTML = data.items.length ? data.items.slice(0, 12).map(item => `<article class="history-item"><strong>${escapeHtml(item.messageType || "FHIR transaction")}</strong><span>${escapeHtml(item.filename || (item.transactionStatus === "not submitted" ? "Converted" : "Submitted"))}</span><span>${escapeHtml(formatDate(item.processedAt))}</span><span class="history-status">${escapeHtml(item.transactionStatus === "not submitted" ? (item.validation?.valid ? "Validated · not submitted" : "Validation failed") : `HTTP ${item.transactionStatus}`)}</span></article>`).join("") : "<p class='empty-note'>No messages processed yet.</p>"; } catch (error) { list.textContent = `Processing history unavailable: ${error.message}`; } }
 document.getElementById("history-refresh").addEventListener("click", loadHistory);
 loadHistory();

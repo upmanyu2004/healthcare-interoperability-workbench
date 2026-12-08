@@ -8,7 +8,7 @@
     <title>HealthConnect | FHIR Dashboard</title>
 
     <link rel="stylesheet" href="styles.css">
-    <script src="app.js" defer></script>
+    <script src="app.js?v=20261208-2" defer></script>
 </head>
 
 <body>
@@ -42,6 +42,7 @@
         <section class="workbench-card" aria-labelledby="workbench-title">
             <div class="section-heading"><div><p class="eyebrow">INTEROPERABILITY WORKBENCH</p><h2 id="workbench-title">HL7 message processing</h2><p class="workbench-intro">Inspect, validate and convert synthetic HL7 v2 messages to FHIR R4 transaction Bundles.</p></div><span class="resource-badge">ADT^A01 · ORU^R01</span></div>
             <div class="upload-row"><label class="file-picker" for="hl7-file">Choose .hl7 or .txt file</label><input id="hl7-file" type="file" accept=".hl7,.txt,text/plain"/><span id="file-name">No file selected</span></div>
+            <div class="action-row sample-row"><span class="sample-label">Show the conversion:</span><button id="sample-adt-btn" class="secondary-button" type="button">Run ADT admission demo</button><button id="sample-oru-btn" class="secondary-button" type="button">Run ORU lab demo</button></div>
             <label for="hl7-message">HL7 message</label><textarea id="hl7-message" rows="7" spellcheck="false" placeholder="Paste a synthetic HL7 message or choose a file above"></textarea>
             <div class="action-row"><button id="preview-btn" class="secondary-button">Inspect message</button><button id="convert-btn">Validate &amp; convert</button><button id="submit-btn" class="secondary-button" disabled>Submit to FHIR</button></div>
             <p class="hint">Messages are processed in memory. Only a sanitized filename and processing metadata are recorded. Do not upload real patient data.</p>
@@ -52,7 +53,7 @@
             </div>
         </section>
 
-        <section class="history-card"><div class="section-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h2>Recent processing</h2></div><button id="history-refresh" class="secondary-button">Refresh</button></div><div id="history-list" class="history-list">Loading history…</div></section>
+        <section class="history-card"><div class="section-heading"><div><p class="eyebrow">AUDIT TRAIL</p><h2>Recent processing</h2></div><button id="history-refresh" class="secondary-button">Refresh</button></div><p id="history-note" class="hint" hidden>History is disabled on serverless deployments. Local runs store it in the output folder.</p><div id="history-list" class="history-list">Loading history…</div></section>
 
         <section class="search-card">
 
