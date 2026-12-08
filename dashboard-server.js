@@ -3,6 +3,7 @@ const path = require("node:path");
 const fs = require("node:fs/promises");
 const { randomUUID } = require("node:crypto");
 const { convert, parseHL7 } = require("./hl7-service");
+const DEMO_MESSAGES = require("./demo-messages");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -42,7 +43,7 @@ function validId(id){return /^[A-Za-z0-9.-]{1,64}$/.test(id);}
 app.get("/api/health", async (_req,res)=>{try{const {data}=await fhir("metadata");res.json({ok:true,server:FHIR_BASE_URL,fhirVersion:data.fhirVersion||"unknown"});}catch(error){res.status(503).json({ok:false,server:FHIR_BASE_URL,error:error.message});}});
 app.get("/api/config",(_req,res)=>res.json({fhirBaseUrl:FHIR_BASE_URL,uploadLimitBytes:MAX_BYTES,aiEnabled:false,historyEnabled:HISTORY_ENABLED}));
 app.get("/api/history",async(_req,res)=>res.json({items:await readHistory(),enabled:HISTORY_ENABLED}));
-app.get("/api/samples/:type",async(req,res)=>{const files={oru:"lab-result.hl7",adt:"adt-a01-demo.hl7"};const filename=files[req.params.type];if(!filename)return res.status(404).json({error:"Sample must be 'adt' or 'oru'."});try{const message=await fs.readFile(path.join(__dirname,"input",filename),"utf8");res.json({filename,message});}catch(error){res.status(500).json({error:`Could not read synthetic sample: ${error.message}`});}});
+app.get("/api/samples/:type",(req,res)=>{const sample=DEMO_MESSAGES[req.params.type];if(!sample)return res.status(404).json({error:"Sample must be 'adt' or 'oru'."});res.json(sample);});
 
 app.post("/api/hl7/preview",(req,res)=>{try{const message=req.body?.message;if(typeof message!=="string")throw new Error("Provide an HL7 message as JSON field 'message'.");const parsed=parseHL7(message);const supported=(parsed.info.messageType==="ADT"&&parsed.info.triggerEvent==="A01")||(parsed.info.messageType==="ORU"&&parsed.info.triggerEvent==="R01");res.json({info:parsed.info,supported,segments:parsed.segments.map(s=>({name:s.name,index:s.index,raw:s.raw,fields:s.fields.slice(1)})),errors:supported?[]:[`Unsupported message ${parsed.info.messageType}^${parsed.info.triggerEvent}; supported: ADT^A01 and ORU^R01.`]});}catch(error){fail(res,error);}});
 app.post("/api/hl7/convert",async(req,res)=>{try{const message=req.body?.message;if(typeof message!=="string")throw new Error("Provide an HL7 message as JSON field 'message'.");const result=convert(message);const id=randomUUID();await logHistory({id,processedAt:new Date().toISOString(),messageType:`${result.parsed.info.messageType}^${result.parsed.info.triggerEvent}`,controlId:result.parsed.info.controlId,filename:String(req.body?.filename||"pasted-message.hl7").replace(/[\\/\x00-\x1f]/g,"_").slice(0,120),validation:result.validation,transactionStatus:"not submitted",resourceTypes:result.bundle.entry.map(e=>e.resource.resourceType)});res.json({id,...result});}catch(error){fail(res,error);}});
