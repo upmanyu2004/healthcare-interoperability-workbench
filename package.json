@@ -1,16 +1,12 @@
 {
-  "name": "healthcare-interoperability",
+  "name": "hospital-lab-integration-engine",
   "version": "1.0.0",
-  "description": "Synthetic HL7 v2 to FHIR R4 interoperability workbench",
-  "main": "index.js",
+  "private": true,
+  "description": "Local HL7 v2 to FHIR R4 integration engine demo",
+  "main": "app.js",
   "scripts": {
-    "test": "node --test",
-    "dashboard": "node dashboard-server.js"
+    "start": "node app.js"
   },
-  "keywords": ["HL7", "FHIR", "healthcare", "interoperability"],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
   "dependencies": {
     "express": "^5.3.0"
   }

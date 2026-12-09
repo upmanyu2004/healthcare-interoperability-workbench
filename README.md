@@ -1,89 +1,35 @@
-# Healthcare Interoperability Workbench
+# Hospital ↔ Laboratory Integration Engine
 
-A synthetic-data portfolio project for HL7 v2 message inspection and FHIR R4 conversion, with an Express dashboard and configurable FHIR REST client. This is a demonstration tool, not a clinical system. Do not enter real patient information.
+A demo dashboard for receiving HL7 v2 messages and transforming common ADT, ORM, and ORU examples into FHIR R4 resources. It is designed to run locally with Node.js and to deploy through the repository's existing Vercel + GitHub connection.
 
-## Current capabilities
+## Run locally
 
-- Existing CLI converters remain available: ADT registration to Patient/Encounter and ORU results to Patient/Observation/DiagnosticReport.
-- Browser workbench accepts `.hl7` and `.txt` files (up to 1 MiB) or pasted messages, previews MSH/segment fields, converts supported ADT^A01 and ORU^R01 messages, checks transaction references, and displays a FHIR transaction Bundle.
-- Built-in synthetic ADT admission and ORU laboratory examples let reviewers demonstrate parsing, field mapping, and resulting FHIR JSON without preparing their own messages.
-- Patient search and record view retrieve Patient, Encounter, Observation and DiagnosticReport from a configurable FHIR R4 server. Identifier searches show candidates for human selection; they do not auto-merge or silently choose a patient.
-- FHIR transaction submission is explicit. Processing history stores a sanitized filename, message type, validation summary, timestamps and returned resource locations; uploaded raw messages are not persisted.
-- LOINC and UCUM coding systems are preserved when identified in the HL7 coding fields. Other/local codes are retained without fabricated canonical systems.
-
-## Run on Windows PowerShell
+Install Node.js 18 or later. From the project folder:
 
 ```powershell
-cd "$HOME\Desktop\Healthcare Interoperability"
 npm install
-npm test
-$env:FHIR_BASE_URL = "http://localhost:8080/fhir"
-npm run dashboard
+npm start
 ```
 
-Open http://localhost:3000. The default FHIR URL is local HAPI at `http://localhost:8080/fhir`. Set `FHIR_BASE_URL` before starting to use another R4 endpoint. No credentials are hardcoded; configure authentication at the deployment boundary if your private server requires it. Public HAPI is optional and should only receive synthetic data.
-
-To exercise the original standalone converters:
-
-```powershell
-node .\index.js
-node .\lab-converter.js
-```
-
-To submit a previously generated transaction Bundle using the original CLI sender:
-
-```powershell
-$env:FHIR_BASE_URL = "http://localhost:8080/fhir"
-node .\send-to-fhir.js bundle.json
-```
-
-The standalone converter and sender currently have their own configuration constants; use the dashboard for the environment-configured workflow.
+Open [http://localhost:3000](http://localhost:3000). Use **Load sample traffic** or **Send HL7 message**. Stop the server with Ctrl+C.
 
 ## API
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| GET | `/api/health` | Probe FHIR CapabilityStatement (`metadata`) and report connection status |
-| GET | `/api/config` | Show non-secret server and upload configuration |
-| POST | `/api/hl7/preview` | Parse supplied `{"message":"..."}` and return message details/segments |
-| POST | `/api/hl7/convert` | Convert supported HL7 and return validation, mapping and transaction Bundle |
-| POST | `/api/fhir/transaction` | Submit `{"bundle": {...}}` to configured FHIR server |
-| GET | `/api/history` | Return latest 100 processing metadata entries |
-| GET | `/api/patients?query=...` | Search logical ID, identifier and name; results require human selection |
-| GET | `/api/patients/:id` | Retrieve patient plus related clinical records |
+- `POST /api/receive` — send raw HL7 as `text/plain`; returns the ACK code, validation notes, and generated resources.
+- `GET /api/summary` — message counts and recent traffic.
+- `GET /api/resources` — generated FHIR resources.
+- `GET /api/messages/{id}` — original message, result, and notes.
+- `GET /api/health` — deployment mode.
 
-FHIR errors include server OperationOutcome details where available. Requests time out after 10 seconds. Upload content is accepted as JSON text with a 1 MiB body limit and is never written to disk.
+## Vercel
 
-## HL7 to FHIR mapping
+The root `app.js` exports the Express app for Vercel's Node.js function runtime. The existing GitHub-linked Vercel project should create a deployment when changes land on its production branch (`main`). No Python process or separate persistent server is required on Vercel.
 
-| HL7 | FHIR R4 | Notes |
-| --- | --- | --- |
-| MSH-9 | Processing route | Supports ADT^A01 and ORU^R01 |
-| MSH-3/4/10/12 | Processing metadata | Sending application/facility, control ID, version |
-| PID-3 | Patient.identifier | Authority universal IDs are used only when supplied and valid; no assumption that MRN alone is globally unique |
-| PID-5/7/8 | Patient.name/birthDate/gender | Invalid values are reported; missing optional demographics produce warnings |
-| PV1-2/3/19/44 | Encounter.class/location/identifier/period | ADT^A01 creates an in-progress encounter |
-| OBR-4/7/22/25 | DiagnosticReport.code/effective/issued/status | Report references its Observations |
-| OBX-2/3/5/6/7/8/11/14 | Observation.value/code/unit/referenceRange/interpretation/status/effective | LOINC (`LN`) and UCUM (`UCUM`) are recognized; original code and display are retained |
+Vercel functions do not keep this demo's in-memory message log between separate function instances or deployments. For durable shared history, connect a hosted database before treating it as a persistent service. The local sample is also intended for synthetic data only.
 
-Each transaction uses temporary `urn:uuid` fullUrls to link Patient, Encounter, Observations and DiagnosticReport. The local structural validator checks transaction type and in-Bundle references. It is not a substitute for the official FHIR R4 validator or server profile validation.
+## Scope
 
-## Architecture and roadmap
+This prototype handles common demo forms of ADT A01/A03, ORM O01, and ORU R01 and generates illustrative Patient, Encounter, ServiceRequest, Observation, and DiagnosticReport resources. It returns AA for accepted messages, AR for rejected messages, and detects repeated messages within the running process. A small unit check reports values that need review.
 
-- `hl7-service.js`: shared parser, supported message routing, mapping and local bundle/reference validation.
-- `dashboard-server.js`: Express UI/API, FHIR REST calls, safe upload limits and processing history.
-- `public/`: patient viewer and interoperability workbench.
-- `index.js`, `lab-converter.js`, `send-to-fhir.js`, `patient-record.js`: original CLI examples, retained.
-- `input/`: synthetic HL7 examples; `output/`: generated examples and local processing history.
+This is not a production HL7 conformance engine, a full LOINC/UCUM terminology service, or a clinical system. MLLP, PostgreSQL, Mirth Connect, HAPI FHIR, authentication, and durable audit storage are not included. Do not send real patient information or use generated output for clinical decisions.
 
-Next engineering steps for a production-grade portfolio demonstration: official validator integration and profiles, terminology service support, identity matching with explicitly configured identifier systems and manual reconciliation, paginated FHIR search, history persistence in a database, authentication/audit controls, and an optional AI explanation adapter that sends only user-approved de-identified technical context. No external AI integration is enabled in this build.
-
-Run npm install to restore node_modules.
-Download validator_cli.jar from the official HAPI FHIR validator releases and put it in tools/
-
-## Deploy on Vercel
-
-- Push the repository to GitHub and import it into Vercel. Vercel detects the root `app.js` Express export, and serves the static files in `public/`.
-- Set `FHIR_BASE_URL` in the Vercel project environment variables to a publicly reachable FHIR R4 server. The local default (`localhost`) cannot be reached from Vercel. Without this setting, HL7 inspection and conversion still work, but FHIR search and submission will not.
-- Processing history is disabled on Vercel because serverless instances do not provide durable local file storage. Durable history requires an external database.
-- This public demo has no user authentication. Use synthetic data only; do not connect it to production FHIR systems or submit real patient information.
